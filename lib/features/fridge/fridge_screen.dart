@@ -93,12 +93,17 @@ class _FridgeList extends ConsumerWidget {
     final rest = items.where((i) => !soon.contains(i)).toList();
     final summary = '${items.length} ${items.length == 1 ? 'ingredient' : 'ingredients'}'
         '${soon.isEmpty ? '' : ' · ${soon.length} to use soon'}';
+    final name = ref.watch(profileProvider).value?.name; // no greeting while loading or if it fails
     return ListView(
       padding: const EdgeInsets.only(bottom: 96),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.screen, Space.md, Space.screen, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (name != null) ...[
+              Text('Hi, $name', style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: Space.xs),
+            ],
             Text('Your fridge', style: theme.textTheme.headlineLarge),
             const SizedBox(height: Space.xs),
             Text(summary, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),

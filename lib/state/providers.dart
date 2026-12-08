@@ -174,6 +174,20 @@ class PreferencesNotifier extends AsyncNotifier<FoodPreferences> {
 
 final preferencesProvider = AsyncNotifierProvider<PreferencesNotifier, FoodPreferences>(PreferencesNotifier.new);
 
+// ---------- Profile ----------
+
+class ProfileNotifier extends AsyncNotifier<Profile> {
+  @override
+  Future<Profile> build() => ref.watch(apiProvider).profile();
+
+  /// Saves the name (blank clears it) and shows what the server stored.
+  Future<void> setName(String? name) async {
+    state = AsyncData(await ref.read(apiProvider).setDisplayName(name));
+  }
+}
+
+final profileProvider = AsyncNotifierProvider<ProfileNotifier, Profile>(ProfileNotifier.new);
+
 // ---------- History ----------
 
 /// Fetched each time the history opens, so it shows scans made since.

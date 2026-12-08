@@ -390,6 +390,24 @@ class DetectionDecision {
       };
 }
 
+/// The signed-in person as MealLens knows them. [displayName] is what the app calls them.
+class Profile {
+  const Profile({required this.id, this.email, this.displayName});
+
+  factory Profile.fromJson(Map<String, dynamic> j) => Profile(
+        id: j['id'] as String,
+        email: j['email'] as String?,
+        displayName: j['display_name'] as String?,
+      );
+
+  final String id;
+  final String? email;
+  final String? displayName;
+
+  /// The name, or null when it is unset or blank.
+  String? get name => (displayName?.trim().isEmpty ?? true) ? null : displayName!.trim();
+}
+
 /// What shapes the recipes matched to the fridge (`/v1/me/preferences`). The server only shows
 /// recipes carrying every [dietaryTags] entry and hides recipes with any [excludedAllergens].
 /// The other fields are kept as the server sent them, so saving never changes them.

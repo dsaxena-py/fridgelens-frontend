@@ -188,6 +188,27 @@ class FakeApi implements MealLensApi {
 
   bool _has(String slug) => fridge.any((f) => f.ingredient.slug == slug);
 
+  // ---------- Profile ----------
+
+  Profile profileStored = const Profile(id: 'user-1', email: 'cook@example.com');
+  final namesSent = <String?>[];
+  Object? profileError;
+
+  @override
+  Future<Profile> profile() async {
+    if (profileError != null) throw profileError!;
+    return profileStored;
+  }
+
+  @override
+  Future<Profile> setDisplayName(String? name) async {
+    if (profileError != null) throw profileError!;
+    final trimmed = name?.trim();
+    final stored = (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    namesSent.add(stored);
+    return profileStored = Profile(id: profileStored.id, email: profileStored.email, displayName: stored);
+  }
+
   // ---------- Food preferences ----------
 
   FoodPreferences preferencesStored = const FoodPreferences(nutritionGoal: 'high_protein', dailyKcalTarget: 2200);

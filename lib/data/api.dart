@@ -39,6 +39,10 @@ abstract interface class MealLensApi {
   Future<List<ScanSummary>> scans();
   Future<Scan> scan(String id);
   Future<List<CookingEntry>> cookingHistory();
+  Future<Profile> profile();
+
+  /// Null or blank clears the name.
+  Future<Profile> setDisplayName(String? name);
   Future<FoodPreferences> preferences();
   Future<FoodPreferences> setPreferences(FoodPreferences preferences);
 }
@@ -212,6 +216,16 @@ class HttpMealLensApi implements MealLensApi {
     final body = await _json('POST', '/recipes/$recipeId/cooked', {'rating': rating, 'remove_used': removeUsed});
     final removed = (body as Map<String, dynamic>)['removed_from_fridge'] as List;
     return CookedResult([for (final i in removed) IngredientRef.fromJson(i as Map<String, dynamic>)]);
+  }
+
+  @override
+  Future<Profile> profile() async => Profile.fromJson(await _get('/me') as Map<String, dynamic>);
+
+  @override
+  Future<Profile> setDisplayName(String? name) async {
+    final trimmed = name?.trim();
+    final body = await _json('PATCH', '/me', {'display_name': (trimmed == null || trimmed.isEmpty) ? null : trimmed});
+    return Profile.fromJson(body as Map<String, dynamic>);
   }
 
   @override

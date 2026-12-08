@@ -79,6 +79,7 @@ void main() {
       final auth = FakeAuth();
       await auth.signIn('cook@example.com', 'correct-horse');
       final api = FakeApi()
+        ..profileStored = const Profile(id: 'user-1', email: 'cook@example.com', displayName: 'Sam')
         ..stock('leafy_greens', daysLeft: 1)
         ..stock('milk', daysLeft: -1)
         ..stock('egg', daysLeft: 30, quantity: 6, unit: 'piece')

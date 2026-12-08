@@ -53,6 +53,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _editName(BuildContext context) async {
+    final message = await showDialog<String>(
+      context: context,
+      builder: (_) => NameDialog(current: ref.read(profileProvider).value?.name),
+    );
+    if (message != null && context.mounted) showMessage(context, message);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -122,8 +130,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SectionHeader('Account'),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: Space.screen),
-            leading: const Icon(Icons.person_outline_rounded),
-            title: Text(auth.email ?? 'Signed in'),
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('Your name'),
+            subtitle: Text(switch (ref.watch(profileProvider)) {
+              AsyncData(:final value) => value.name ?? 'Not set',
+              AsyncError() => "Couldn't load your name",
+              _ => 'Loading…',
+            }),
+            trailing: const Icon(Icons.edit_outlined),
+            onTap: () => _editName(context),
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            leading: const Icon(Icons.mail_outline_rounded),
+            title: const Text('Signed in as'),
+            subtitle: Text(auth.email ?? 'Unknown email'),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -159,4 +180,82 @@ class _ResultBanner extends StatelessWidget {
           ),
         )
       : InlineBanner(text: text, isError: true);
+}
+
+/// Edits the name MealLens greets you by. Empty removes it. Pops with what to tell the person.
+class NameDialog extends ConsumerStatefulWidget {
+  const NameDialog({super.key, required this.current});
+
+  final String? current;
+
+  @override
+  ConsumerState<NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends ConsumerState<NameDialog> {
+  late final _name = TextEditingController(text: widget.current ?? '');
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  bool get _changed => _name.text.trim() != (widget.current ?? '');
+
+  Future<void> _save() async {
+    if (!_changed || _saving) return;
+    final name = _name.text.trim();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(profileProvider.notifier).setName(name);
+      if (mounted) Navigator.of(context).pop(name.isEmpty ? 'Name removed' : 'Saved. Hi, $name!');
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = errorText(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text('Your name'),
+      scrollable: true,
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('What MealLens calls you. Leave it empty to go without.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: Space.md),
+        TextField(
+          controller: _name,
+          autofocus: true,
+          maxLength: 60, // the server's limit
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _save(),
+        ),
+        if (_error != null) ...[const SizedBox(height: Space.sm), InlineBanner(text: _error!, isError: true)],
+      ]),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: _saving || !_changed ? null : _save,
+          child: _saving
+              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Save'),
+        ),
+      ],
+    );
+  }
 }

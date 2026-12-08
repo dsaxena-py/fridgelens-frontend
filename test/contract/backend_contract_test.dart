@@ -121,6 +121,15 @@ void main() {
     expect(cookedList.first.rating, 5);
     expect((await api.inventory()).length, before - cooked.removed.length);
 
+    // Profile name: set (trimmed), cleared, then the original restored.
+    final me = await api.profile();
+    expect(me.id, isNotEmpty);
+    expect((await api.setDisplayName('  Contract Cook ')).displayName, 'Contract Cook');
+    expect((await api.profile()).name, 'Contract Cook');
+    expect((await api.setDisplayName('')).displayName, isNull);
+    await expectLater(api.setDisplayName('x' * 61), throwsA(isA<ApiException>()), reason: 'over the 60-character limit');
+    await api.setDisplayName(me.displayName);
+
     // Food preferences: a vegan filter only leaves vegan matches; the fields the app does not
     // show come back unchanged; then the original preferences are restored.
     final original = await api.preferences();

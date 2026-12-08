@@ -37,6 +37,9 @@ soft rounded shapes and calm, reduced-motion-aware animation.
   pieces, g, kg, ml, L, cups, tbsp, tsp, cloves, slices and pinches; a new amount starts on the
   ingredient's usual unit. Leave the field empty to stop tracking the amount. The best-before
   date is in the same sheet, and only what changed is sent.
+- **Step 7:** your name. Settings → Account → **Your name** sets what MealLens calls you (up to
+  60 characters; empty removes it). The name given at sign-up is already there. The fridge
+  says "Hi, <name>" above the list; if the profile can't be loaded, it just leaves that out.
 
 ## Run it
 
@@ -124,6 +127,9 @@ The widget tests use a fake backend and camera. They cover:
 - **Step 6:** reading typed amounts, saving only the changed fields, the ingredient's usual
   unit for a new amount, steps per unit, clearing an amount, amounts the server would refuse,
   the best-before date on its own, and a failed save.
+- **Step 7:** setting a name (trimmed) and the fridge greeting, removing it, Cancel and an
+  unchanged name sending nothing, the 60-character limit, a failed save, and a profile that
+  won't load.
 
 They also check light and dark mode and large text on a small phone.
 
@@ -131,7 +137,8 @@ They also check light and dark mode and large text on a small phone.
 
 `test/contract/` runs the app's real HTTP client against a running backend: search, upload a
 photo, confirm, the 409 on a second confirm, add, set and clear a best-before date, set,
-change and clear an amount (and the 422 for 0), remove,
+change and clear an amount (and the 422 for 0), remove, set and clear the profile name (and
+the 422 over 60 characters),
 the scan history (the confirmed scan listed first, each detection's answer remembered),
 recommendations, browsing, recipe detail, save and unsave, "I cooked this" and the cooking
 history, food preferences
