@@ -162,3 +162,12 @@ class PreferencesNotifier extends AsyncNotifier<FoodPreferences> {
 }
 
 final preferencesProvider = AsyncNotifierProvider<PreferencesNotifier, FoodPreferences>(PreferencesNotifier.new);
+
+// ---------- History ----------
+
+/// Fetched each time the history opens, so it shows scans made since.
+final scanHistoryProvider = FutureProvider.autoDispose<List<ScanSummary>>((ref) => ref.watch(apiProvider).scans());
+
+final scanDetailProvider = FutureProvider.autoDispose.family<Scan, String>((ref, id) => ref.watch(apiProvider).scan(id));
+
+final cookingHistoryProvider = FutureProvider<List<CookingEntry>>((ref) => ref.watch(apiProvider).cookingHistory());

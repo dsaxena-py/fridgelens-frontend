@@ -25,6 +25,12 @@ soft rounded shapes and calm, reduced-motion-aware animation.
   They filter **For your fridge**, which then says what it is filtered by and links back to
   them; Browse and Saved are not filtered. The backend's other preference fields (nutrition goal,
   daily calories, assume pantry staples) are not shown and are sent back unchanged.
+- **Step 5:** history. **Scan history** (the clock icon on the fridge screen) lists every scan,
+  newest first, with its state (added to fridge, not checked yet, couldn't be read) and how many
+  ingredients were found. A scan opens to its photo with boxes and what happened to each
+  ingredient (added, added under another name, not added). A scan that was never checked can be
+  finished from there, through the usual review screen. Recipes has a fourth tab, **Cooked**:
+  everything marked "I cooked this", newest first, with the day and rating.
 
 ## Run it
 
@@ -74,7 +80,7 @@ lib/
   data/auth.dart             Supabase Auth, with friendly error messages
   state/providers.dart       Riverpod providers: settings, auth, backend, fridge
   data/api.dart              backend client with friendly error messages
-  features/                  splash, onboarding, auth, fridge, scan (camera, review), recipes, settings
+  features/                  splash, onboarding, auth, fridge, scan (camera, review), history, recipes, settings
 assets/
   google_fonts/              Nunito Sans Regular and Medium, bundled (no runtime downloads)
   brand/                     launch-screen and icon images
@@ -105,6 +111,10 @@ The widget tests use a fake backend and camera. They cover:
   fields, opening with the stored choices, matches filtered and labelled after saving, the
   no-match state when filters hide everything, the discard prompt for unsaved changes, and a
   failed save.
+- **Step 5:** the scan list (empty, order, states and counts), a checked scan's outcome for each
+  ingredient, finishing an unchecked scan from the history, a failed scan, a photo that won't
+  load, a failed load with retry; the Cooked tab empty, listed with day and rating, and updated
+  straight after "I cooked this".
 
 They also check light and dark mode and large text on a small phone.
 
@@ -112,7 +122,9 @@ They also check light and dark mode and large text on a small phone.
 
 `test/contract/` runs the app's real HTTP client against a running backend: search, upload a
 photo, confirm, the 409 on a second confirm, add, set and clear a best-before date, remove,
-recommendations, browsing, recipe detail, save and unsave, "I cooked this", food preferences
+the scan history (the confirmed scan listed first, each detection's answer remembered),
+recommendations, browsing, recipe detail, save and unsave, "I cooked this" and the cooking
+history, food preferences
 (a vegan filter leaves only vegan matches; the original preferences are restored), and an invalid token.
 It also checks that the app's "you have X of Y" count agrees with the server's match score. It is skipped unless these are set:
 

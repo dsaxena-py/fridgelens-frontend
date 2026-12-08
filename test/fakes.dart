@@ -67,7 +67,8 @@ class FakeApi implements MealLensApi {
   @override
   Future<List<InventoryItem>> confirmScan(String scanId, List<DetectionDecision> decisions, List<int> additions) async {
     confirmed.add((scanId: scanId, decisions: decisions, additions: additions));
-    final dets = {for (final d in scanResult!.detections) d.id: d};
+    final scan = scanBook.where((s) => s.id == scanId).firstOrNull ?? scanResult!;
+    final dets = {for (final d in scan.detections) d.id: d};
     final ids = <int>{
       for (final d in decisions)
         if (d.action == ReviewAction.accept) dets[d.detectionId]!.ingredient.id else if (d.action == ReviewAction.relabel) d.ingredientId!,
@@ -76,8 +77,61 @@ class FakeApi implements MealLensApi {
     for (final id in ids) {
       if (!fridge.any((f) => f.ingredient.id == id)) fridge.add(_item(catalog.firstWhere((c) => c.id == id), daysLeft: 7));
     }
+    // Like the server, the scan now remembers each answer.
+    final i = scanBook.indexWhere((s) => s.id == scanId);
+    if (i >= 0) {
+      final s = scanBook[i];
+      final byId = {for (final d in decisions) d.detectionId: d};
+      scanBook[i] = Scan(
+        id: s.id, status: 'confirmed', imageUrl: s.imageUrl, imageWidth: s.imageWidth, imageHeight: s.imageHeight,
+        createdAt: s.createdAt, confirmedAt: DateTime.now(),
+        detections: [
+          for (final d in s.detections)
+            Detection(
+              id: d.id, ingredient: d.ingredient, confidence: d.confidence, box: d.box, needsCheck: d.needsCheck,
+              review: switch (byId[d.id]?.action) {
+                ReviewAction.accept => 'accepted',
+                ReviewAction.reject => 'rejected',
+                ReviewAction.relabel => 'relabeled',
+                null => 'pending',
+              },
+              correctedIngredient: byId[d.id]?.action == ReviewAction.relabel
+                  ? () {
+                      final c = catalog.firstWhere((c) => c.id == byId[d.id]!.ingredientId);
+                      return IngredientRef(id: c.id, slug: c.slug, name: c.name);
+                    }()
+                  : null,
+            ),
+        ],
+      );
+    }
     return List.of(fridge);
   }
+
+  // ---------- History ----------
+
+  /// Scans the history shows, newest first.
+  final scanBook = <Scan>[];
+  Object? historyError;
+
+  @override
+  Future<List<ScanSummary>> scans() async {
+    if (historyError != null) throw historyError!;
+    return [
+      for (final s in scanBook)
+        ScanSummary(id: s.id, status: s.status, createdAt: s.createdAt!, confirmedAt: s.confirmedAt, detectionCount: s.detections.length),
+    ];
+  }
+
+  @override
+  Future<Scan> scan(String id) async =>
+      scanBook.firstWhere((s) => s.id == id, orElse: () => throw ApiException('scan not found', statusCode: 404));
+
+  /// "I cooked this" entries, newest first; [cooked] adds to it.
+  final cookingBook = <CookingEntry>[];
+
+  @override
+  Future<List<CookingEntry>> cookingHistory() async => List.of(cookingBook);
 
   @override
   Future<List<InventoryItem>> inventory() async => List.of(fridge);
@@ -180,6 +234,8 @@ class FakeApi implements MealLensApi {
   @override
   Future<CookedResult> cooked(int recipeId, {int? rating, bool removeUsed = false}) async {
     cookedLog.add((recipeId: recipeId, rating: rating, removeUsed: removeUsed));
+    cookingBook.insert(0, CookingEntry(
+        id: cookedLog.length, recipe: recipeBook.firstWhere((r) => r.summary.id == recipeId).summary, cookedAt: DateTime.now(), rating: rating));
     if (!removeUsed) return const CookedResult([]);
     final r = recipeBook.firstWhere((r) => r.summary.id == recipeId);
     final core = {for (final i in r.ingredients) if (i.role == 'core' && !i.isPantryStaple) i.ingredient.slug};

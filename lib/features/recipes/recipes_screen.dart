@@ -4,19 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
 import '../../widgets/recipe_card.dart';
 import '../settings/preferences_screen.dart';
 
-/// Recipes: matches for the fridge first, then browsing and saved recipes.
+/// Recipes: matches for the fridge first, then browsing, saved recipes and what was cooked.
 class RecipesScreen extends StatelessWidget {
   const RecipesScreen({super.key});
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           appBar: AppBar(
             title: const Text('Recipes'),
@@ -30,10 +31,10 @@ class RecipesScreen extends StatelessWidget {
               dividerColor: Colors.transparent,
               indicatorSize: TabBarIndicatorSize.label,
               labelStyle: Theme.of(context).textTheme.labelLarge,
-              tabs: const [Tab(text: 'For your fridge'), Tab(text: 'Browse'), Tab(text: 'Saved')],
+              tabs: const [Tab(text: 'For your fridge'), Tab(text: 'Browse'), Tab(text: 'Saved'), Tab(text: 'Cooked')],
             ),
           ),
-          body: const TabBarView(children: [_ForYourFridge(), _Browse(), _Saved()]),
+          body: const TabBarView(children: [_ForYourFridge(), _Browse(), _Saved(), _Cooked()]),
         ),
       );
 }
@@ -218,6 +219,42 @@ class _Saved extends ConsumerWidget {
             itemBuilder: (context, i) => RecipeCard(recipe: value[i], onTap: () => _openRecipe(context, value[i].id)),
           ),
         AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(savedRecipesProvider)),
+        _ => const Center(child: CircularProgressIndicator()),
+      };
+}
+
+/// "Cooked today · rated 4 of 5".
+String cookedNote(CookingEntry e) {
+  final day = dayText(e.cookedAt);
+  final when = day == 'Today' || day == 'Yesterday' ? day.toLowerCase() : 'on $day';
+  return 'Cooked $when${e.rating == null ? '' : ' · rated ${e.rating} of 5'}';
+}
+
+/// Everything marked "I cooked this", newest first.
+class _Cooked extends ConsumerWidget {
+  const _Cooked();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(cookingHistoryProvider)) {
+        AsyncData(:final value) when value.isEmpty => const EmptyState(
+            icon: Icons.restaurant_outlined,
+            title: 'Nothing cooked yet',
+            message: 'Recipes you mark with "I cooked this" show up here, with your rating.',
+          ),
+        AsyncData(:final value) => RefreshIndicator(
+            onRefresh: () => ref.refresh(cookingHistoryProvider.future),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(Space.screen, Space.md, Space.screen, Space.xxl),
+              itemCount: value.length,
+              separatorBuilder: (_, _) => const SizedBox(height: Space.md),
+              itemBuilder: (context, i) => RecipeCard(
+                recipe: value[i].recipe,
+                note: cookedNote(value[i]),
+                onTap: () => _openRecipe(context, value[i].recipe.id),
+              ),
+            ),
+          ),
+        AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(cookingHistoryProvider)),
         _ => const Center(child: CircularProgressIndicator()),
       };
 }

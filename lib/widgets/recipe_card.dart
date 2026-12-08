@@ -8,10 +8,13 @@ import 'common.dart';
 /// Recipe card, in the order the guidelines ask for (§9): image, name, ingredient match,
 /// missing count, key nutrition.
 class RecipeCard extends StatelessWidget {
-  const RecipeCard({super.key, required this.recipe, this.match, required this.onTap});
+  const RecipeCard({super.key, required this.recipe, this.match, this.note, required this.onTap});
 
   final RecipeSummary recipe;
   final Recommendation? match;
+
+  /// Shown in place of the match, e.g. "Cooked today · rated 4 of 5".
+  final String? note;
   final VoidCallback onTap;
 
   @override
@@ -40,8 +43,11 @@ class RecipeCard extends StatelessWidget {
                       Text('${match!.matchPercent}% ingredient match',
                           style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
                       Text(missingText(match!), style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ] else
+                    ] else ...[
+                      if (note != null)
+                        Text(note!, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
                       Text('${mealTypeLabel(recipe.mealType)} · ${recipe.totalMinutes} min', style: muted),
+                    ],
                     if (n != null) ...[
                       const SizedBox(height: Space.xs),
                       Text('${n.kcal.round()} kcal · ${n.proteinG.round()} g protein', style: muted),

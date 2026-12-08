@@ -343,6 +343,7 @@ class _CookedSheetState extends ConsumerState<_CookedSheet> {
     });
     try {
       final result = await ref.read(apiProvider).cooked(widget.recipe.id, rating: _rating, removeUsed: _removeUsed);
+      ref.invalidate(cookingHistoryProvider);
       if (_removeUsed) await ref.read(inventoryProvider.notifier).reload();
       if (!mounted) return;
       final names = [for (final i in result.removed) i.name.toLowerCase()];

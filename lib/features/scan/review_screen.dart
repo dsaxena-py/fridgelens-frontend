@@ -113,6 +113,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       ];
       final fridge = await ref.read(apiProvider).confirmScan(widget.args.scan.id, decisions, [for (final a in _additions) a.id]);
       ref.read(inventoryProvider.notifier).replace(fridge);
+      ref.invalidate(scanDetailProvider(widget.args.scan.id));
       if (!mounted) return;
       final n = _keptCount;
       final router = GoRouter.of(context);
@@ -159,7 +160,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final aspect = (scan.imageWidth != null && scan.imageHeight != null && scan.imageHeight! > 0)
         ? scan.imageWidth! / scan.imageHeight!
         : 3 / 4;
-    final ImageProvider image = scan.imageUrl != null ? NetworkImage(scan.imageUrl!) : FileImage(widget.args.photo);
+    final ImageProvider image = scan.imageUrl != null || widget.args.photo == null
+        ? NetworkImage(scan.imageUrl ?? '')
+        : FileImage(widget.args.photo!);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xl),

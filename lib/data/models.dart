@@ -110,6 +110,8 @@ class Detection {
     required this.confidence,
     required this.box,
     required this.needsCheck,
+    this.review = 'pending',
+    this.correctedIngredient,
   });
 
   factory Detection.fromJson(Map<String, dynamic> j) => Detection(
@@ -118,6 +120,10 @@ class Detection {
         confidence: _d(j['confidence']),
         box: Box.fromJson(j['box'] as Map<String, dynamic>),
         needsCheck: j['needs_check'] as bool,
+        review: j['review'] as String? ?? 'pending',
+        correctedIngredient: j['corrected_ingredient'] == null
+            ? null
+            : IngredientRef.fromJson(j['corrected_ingredient'] as Map<String, dynamic>),
       );
 
   final int id;
@@ -125,6 +131,12 @@ class Detection {
   final double confidence;
   final Box box;
   final bool needsCheck;
+
+  /// The user's answer once the scan is confirmed: pending, accepted, rejected or relabeled.
+  final String review;
+
+  /// What the user said it really was, for a relabeled detection.
+  final IngredientRef? correctedIngredient;
 }
 
 class Scan {
@@ -135,6 +147,8 @@ class Scan {
     this.imageWidth,
     this.imageHeight,
     this.errorMessage,
+    this.createdAt,
+    this.confirmedAt,
     required this.detections,
   });
 
@@ -145,6 +159,8 @@ class Scan {
         imageWidth: j['image_width'] as int?,
         imageHeight: j['image_height'] as int?,
         errorMessage: j['error_message'] as String?,
+        createdAt: _date(j['created_at'])?.toLocal(),
+        confirmedAt: _date(j['confirmed_at'])?.toLocal(),
         detections: [for (final d in j['detections'] as List) Detection.fromJson(d as Map<String, dynamic>)],
       );
 
@@ -154,9 +170,37 @@ class Scan {
   final int? imageWidth;
   final int? imageHeight;
   final String? errorMessage;
+  final DateTime? createdAt;
+  final DateTime? confirmedAt;
   final List<Detection> detections;
 
   bool get failed => status == 'failed';
+  bool get awaitingReview => status == 'awaiting_review';
+}
+
+/// One row of the scan history (`GET /v1/scans`).
+class ScanSummary {
+  const ScanSummary({
+    required this.id,
+    required this.status,
+    required this.createdAt,
+    this.confirmedAt,
+    required this.detectionCount,
+  });
+
+  factory ScanSummary.fromJson(Map<String, dynamic> j) => ScanSummary(
+        id: j['id'] as String,
+        status: j['status'] as String,
+        createdAt: _date(j['created_at'])!.toLocal(),
+        confirmedAt: _date(j['confirmed_at'])?.toLocal(),
+        detectionCount: j['detection_count'] as int,
+      );
+
+  final String id;
+  final String status;
+  final DateTime createdAt;
+  final DateTime? confirmedAt;
+  final int detectionCount;
 }
 
 class Nutrition {
@@ -429,3 +473,20 @@ const allergenLabels = {
   'shellfish': 'Shellfish',
   'sesame': 'Sesame',
 };
+
+/// One "I cooked this" (`GET /v1/recipes/history`), newest first.
+class CookingEntry {
+  const CookingEntry({required this.id, required this.recipe, required this.cookedAt, this.rating});
+
+  factory CookingEntry.fromJson(Map<String, dynamic> j) => CookingEntry(
+        id: j['id'] as int,
+        recipe: RecipeSummary.fromJson(j['recipe'] as Map<String, dynamic>),
+        cookedAt: _date(j['cooked_at'])!.toLocal(),
+        rating: j['rating'] as int?,
+      );
+
+  final int id;
+  final RecipeSummary recipe;
+  final DateTime cookedAt;
+  final int? rating;
+}

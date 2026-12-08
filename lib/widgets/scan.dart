@@ -83,7 +83,18 @@ class DetectionOverlay extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
-              Image(image: image, fit: BoxFit.cover, semanticLabel: 'Your photo with the ingredients we found'),
+              Image(
+                image: image,
+                fit: BoxFit.cover,
+                semanticLabel: 'Your photo with the ingredients we found',
+                errorBuilder: (context, _, _) => ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Center(
+                    child: Text("The photo couldn't be loaded.",
+                        style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+                  ),
+                ),
+              ),
               for (final b in boxes)
                 AnimatedOpacity(
                   key: ValueKey(b.label + b.box.xMin.toString()),

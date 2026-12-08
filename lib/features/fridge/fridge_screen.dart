@@ -38,6 +38,11 @@ class FridgeScreen extends ConsumerWidget {
             onPressed: () => _addManually(context, ref),
           ),
           IconButton(
+            tooltip: 'Scan history',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => context.push('/scans'),
+          ),
+          IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.tune_rounded),
             onPressed: () => context.push('/settings'),

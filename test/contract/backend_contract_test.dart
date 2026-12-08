@@ -45,6 +45,24 @@ void main() {
     await expectLater(api.confirmScan(scan.id, decisions, const []),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)));
 
+    // Scan history: the scan is listed first, and remembers each answer.
+    final history = await api.scans();
+    expect(history.first.id, scan.id);
+    expect(history.first.status, 'confirmed');
+    expect(history.first.detectionCount, scan.detections.length);
+    final again = await api.scan(scan.id);
+    expect(again.imageUrl, isNotNull);
+    expect(again.createdAt, isNotNull);
+    for (final d in again.detections) {
+      final sent = decisions.firstWhere((x) => x.detectionId == d.id);
+      expect(d.review, switch (sent.action) {
+        ReviewAction.accept => 'accepted',
+        ReviewAction.reject => 'rejected',
+        ReviewAction.relabel => 'relabeled',
+      });
+      if (sent.action == ReviewAction.relabel) expect(d.correctedIngredient?.slug, 'onion');
+    }
+
     final bread = (await api.searchIngredients('bread')).first;
     await api.addToFridge(bread.id);
     var items = await api.inventory();
@@ -85,6 +103,9 @@ void main() {
 
     final before = (await api.inventory()).length;
     final cooked = await api.cooked(top.recipe.id, rating: 5, removeUsed: true);
+    final cookedList = await api.cookingHistory();
+    expect(cookedList.first.recipe.id, top.recipe.id);
+    expect(cookedList.first.rating, 5);
     expect((await api.inventory()).length, before - cooked.removed.length);
 
     // Food preferences: a vegan filter only leaves vegan matches; the fields the app does not

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/api.dart';
 import '../data/models.dart';
@@ -174,3 +175,16 @@ String _quantity(double q) {
   if (frac != null) return whole == 0 ? frac : '$whole$frac';
   return q.toStringAsFixed(1);
 }
+
+/// "Today", "Yesterday", "Mon 30 Nov" this year, "30 Nov 2025" before.
+String dayText(DateTime t, {DateTime? now}) {
+  final today = DateUtils.dateOnly(now ?? DateTime.now());
+  final day = DateUtils.dateOnly(t);
+  final diff = today.difference(day).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  return day.year == today.year ? DateFormat('EEE d MMM').format(day) : DateFormat('d MMM y').format(day);
+}
+
+/// "Today, 14:05": a day and a time.
+String whenText(DateTime t, {DateTime? now}) => '${dayText(t, now: now)}, ${DateFormat.Hm().format(t)}';

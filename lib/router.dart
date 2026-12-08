@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'features/auth/sign_in_screen.dart';
 import 'features/fridge/fridge_screen.dart';
+import 'features/history/scan_history_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/recipes/recipe_detail_screen.dart';
@@ -51,6 +52,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/scan', builder: (context, state) => const CameraScreen()),
       GoRoute(path: '/scan/review', builder: (context, state) => ReviewScreen(args: state.extra! as ScanReviewArgs)),
+      GoRoute(path: '/scans', builder: (context, state) => const ScanHistoryScreen()),
+      GoRoute(path: '/scans/:id', builder: (context, state) => ScanDetailScreen(scanId: state.pathParameters['id']!)),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
       GoRoute(path: '/settings/preferences', builder: (context, state) => const PreferencesScreen()),
     ],

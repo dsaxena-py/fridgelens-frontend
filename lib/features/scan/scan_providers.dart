@@ -16,10 +16,11 @@ final pickPhotoProvider = Provider<Future<File?> Function()>((ref) => () async {
       return x == null ? null : File(x.path);
     });
 
-/// What the review screen needs: the server's scan and the photo the user took.
+/// What the review screen needs: the server's scan and, straight after taking it, the photo
+/// itself. A scan reopened from the history has no local photo and shows the server's copy.
 class ScanReviewArgs {
-  const ScanReviewArgs({required this.scan, required this.photo});
+  const ScanReviewArgs({required this.scan, this.photo});
 
   final Scan scan;
-  final File photo;
+  final File? photo;
 }

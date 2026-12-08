@@ -33,6 +33,9 @@ abstract interface class MealLensApi {
   Future<RecipeDetail> recipe(int id);
   Future<void> setSaved(int recipeId, bool saved);
   Future<CookedResult> cooked(int recipeId, {int? rating, bool removeUsed = false});
+  Future<List<ScanSummary>> scans();
+  Future<Scan> scan(String id);
+  Future<List<CookingEntry>> cookingHistory();
   Future<FoodPreferences> preferences();
   Future<FoodPreferences> setPreferences(FoodPreferences preferences);
 }
@@ -211,4 +214,14 @@ class HttpMealLensApi implements MealLensApi {
   @override
   Future<FoodPreferences> setPreferences(FoodPreferences preferences) async =>
       FoodPreferences.fromJson(await _json('PUT', '/me/preferences', preferences.toJson()) as Map<String, dynamic>);
+
+  @override
+  Future<List<ScanSummary>> scans() async => _list(await _get('/scans', {'limit': '50'}), ScanSummary.fromJson);
+
+  @override
+  Future<Scan> scan(String id) async => Scan.fromJson(await _get('/scans/$id') as Map<String, dynamic>);
+
+  @override
+  Future<List<CookingEntry>> cookingHistory() async =>
+      _list(await _get('/recipes/history', {'limit': '50'}), CookingEntry.fromJson);
 }

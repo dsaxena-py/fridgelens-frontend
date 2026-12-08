@@ -189,5 +189,50 @@ void main() {
       await tester.tap(find.text('Recipes'));
       await _shot(tester, '26_recipes_filtered_$mode');
     });
+
+    testWidgets('history $mode', (tester) async {
+      final auth = FakeAuth();
+      await auth.signIn('cook@example.com', 'correct-horse');
+      IngredientRef ref(String slug) {
+        final c = catalog.firstWhere((c) => c.slug == slug);
+        return IngredientRef(id: c.id, slug: c.slug, name: c.name);
+      }
+
+      Detection det(int id, String slug, double x, String review, {String? to}) => Detection(
+          id: id, ingredient: ref(slug), confidence: 0.9, box: Box(x, 0.35, x + 0.25, 0.65), needsCheck: false,
+          review: review, correctedIngredient: to == null ? null : ref(to));
+      final now = DateTime(2026, 12, 8, 18, 40);
+      final api = FakeApi()
+        ..scanBook.addAll([
+          Scan(id: 'a', status: 'awaiting_review', createdAt: now, detections: [det(1, 'egg', 0.1, 'pending')]),
+          Scan(id: 'b', status: 'confirmed', createdAt: now.subtract(const Duration(days: 1, hours: 3)), detections: [
+            det(1, 'egg', 0.05, 'accepted'),
+            det(2, 'tomato', 0.37, 'relabeled', to: 'bell_pepper'),
+            det(3, 'milk', 0.7, 'rejected'),
+          ]),
+          Scan(id: 'c', status: 'failed', createdAt: now.subtract(const Duration(days: 6)), detections: const []),
+        ])
+        ..cookingBook.addAll([
+          CookingEntry(id: 2, recipe: recipeBook[1].summary, cookedAt: DateTime.now(), rating: 4),
+          CookingEntry(id: 1, recipe: recipeBook[0].summary, cookedAt: DateTime.now().subtract(const Duration(days: 3))),
+        ]);
+      await pumpApp(tester, brightness: b, prefs: {'onboarding_seen': true}, auth: auth, api: api);
+      await tester.tap(find.byTooltip('Scan history'));
+      await _shot(tester, '18_scan_history_$mode');
+      await tester.tap(find.text('Added to fridge'));
+      await _shot(tester, '19_scan_detail_$mode');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not checked yet'));
+      await _shot(tester, '19b_scan_unchecked_$mode');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recipes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cooked'));
+      await _shot(tester, '27_cooked_$mode');
+    });
   }
 }
