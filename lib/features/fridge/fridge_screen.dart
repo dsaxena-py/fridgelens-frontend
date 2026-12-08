@@ -9,6 +9,7 @@ import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ingredient_picker.dart';
 import '../../widgets/logo.dart';
+import 'edit_item_sheet.dart';
 
 class FridgeScreen extends ConsumerWidget {
   const FridgeScreen({super.key});
@@ -134,23 +135,6 @@ class _ItemTile extends ConsumerWidget {
     }
   }
 
-  Future<void> _setDate(BuildContext context, WidgetRef ref) async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: item.expiresAt ?? now,
-      firstDate: now.subtract(const Duration(days: 30)),
-      lastDate: now.add(const Duration(days: 365)),
-      helpText: 'Best before',
-    );
-    if (picked == null) return;
-    try {
-      await ref.read(inventoryProvider.notifier).setExpiry(item, picked);
-    } catch (e) {
-      if (context.mounted) showMessage(context, errorText(e));
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -184,14 +168,14 @@ class _ItemTile extends ConsumerWidget {
           PopupMenuButton<String>(
             tooltip: 'More for ${item.ingredient.name}',
             icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (v) => v == 'date' ? _setDate(context, ref) : _remove(context, ref),
+            onSelected: (v) => v == 'edit' ? showEditItemSheet(context, item) : _remove(context, ref),
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'date', child: Text('Set best-before date')),
+              PopupMenuItem(value: 'edit', child: Text('Change amount or date')),
               PopupMenuItem(value: 'remove', child: Text('Remove')),
             ],
           ),
         ]),
-        onTap: () => _setDate(context, ref),
+        onTap: () => showEditItemSheet(context, item),
       ),
     );
   }

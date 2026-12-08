@@ -4,14 +4,14 @@ import 'dart:typed_data';
 import 'package:meallens/data/api.dart';
 import 'package:meallens/data/models.dart';
 
-Ingredient ingredient(int id, String slug, String name, {String category = 'produce', bool staple = false}) => Ingredient(
+Ingredient ingredient(int id, String slug, String name, {String category = 'produce', bool staple = false, String unit = 'piece'}) => Ingredient(
       id: id,
       slug: slug,
       name: name,
       category: category,
       isPantryStaple: staple,
       isDetectable: true,
-      defaultUnit: 'piece',
+      defaultUnit: unit,
       allergens: const [],
     );
 
@@ -20,7 +20,7 @@ final catalog = [
   ingredient(2, 'tomato', 'Tomato'),
   ingredient(3, 'onion', 'Onion'),
   ingredient(4, 'bell_pepper', 'Bell pepper'),
-  ingredient(5, 'milk', 'Milk', category: 'dairy'),
+  ingredient(5, 'milk', 'Milk', category: 'dairy', unit: 'ml'),
   ingredient(6, 'leafy_greens', 'Leafy greens'),
 ];
 
@@ -43,16 +43,41 @@ class FakeApi implements MealLensApi {
   final removed = <String>[];
   int _ids = 0;
 
-  InventoryItem _item(Ingredient ing, {int? daysLeft, String source = 'scan'}) => InventoryItem(
+  InventoryItem _item(Ingredient ing, {int? daysLeft, String source = 'scan', double? quantity, String? unit}) => InventoryItem(
         id: 'item-${++_ids}',
         ingredient: ing,
+        quantity: quantity,
+        unit: unit,
         source: source,
         daysLeft: daysLeft,
         expiresAt: daysLeft == null ? null : DateTime(2026, 11, 2).add(Duration(days: daysLeft)),
         addedAt: DateTime(2026, 11, 2),
       );
 
-  void stock(String slug, {int? daysLeft}) => fridge.add(_item(catalog.firstWhere((i) => i.slug == slug), daysLeft: daysLeft));
+  void stock(String slug, {int? daysLeft, double? quantity, String? unit}) =>
+      fridge.add(_item(catalog.firstWhere((i) => i.slug == slug), daysLeft: daysLeft, quantity: quantity, unit: unit));
+
+  /// Every PATCH the app sent, in order, as the JSON body.
+  final patches = <({String itemId, Map<String, Object?> body})>[];
+  Object? patchError;
+
+  void _patch(String itemId, Map<String, Object?> body) {
+    if (patchError != null) throw patchError!;
+    patches.add((itemId: itemId, body: body));
+    final i = fridge.indexWhere((f) => f.id == itemId);
+    final f = fridge[i];
+    final expires = body.containsKey('expires_at') ? body['expires_at'] as DateTime? : f.expiresAt;
+    fridge[i] = InventoryItem(
+      id: f.id,
+      ingredient: f.ingredient,
+      quantity: body.containsKey('quantity') ? body['quantity'] as double? : f.quantity,
+      unit: body.containsKey('unit') ? body['unit'] as String? : f.unit,
+      source: f.source,
+      expiresAt: expires,
+      daysLeft: expires?.difference(DateTime(2026, 11, 2)).inDays,
+      addedAt: f.addedAt,
+    );
+  }
 
   @override
   Future<List<Ingredient>> searchIngredients(String query) async =>
@@ -144,7 +169,11 @@ class FakeApi implements MealLensApi {
   }
 
   @override
-  Future<void> setExpiry(String itemId, DateTime? expiresAt) async {}
+  Future<void> setExpiry(String itemId, DateTime? expiresAt) async => _patch(itemId, {'expires_at': expiresAt});
+
+  @override
+  Future<void> setAmount(String itemId, double? quantity, String? unit) async =>
+      _patch(itemId, {'quantity': quantity, 'unit': quantity == null ? null : unit});
 
   @override
   Future<void> removeItem(String itemId) async {

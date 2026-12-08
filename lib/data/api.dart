@@ -26,6 +26,9 @@ abstract interface class MealLensApi {
   Future<List<InventoryItem>> inventory();
   Future<void> addToFridge(int ingredientId);
   Future<void> setExpiry(String itemId, DateTime? expiresAt);
+
+  /// How much there is. Null [quantity] clears the amount (and the unit with it).
+  Future<void> setAmount(String itemId, double? quantity, String? unit);
   Future<void> removeItem(String itemId);
   Future<Recommendations> recommendations({int limit = 30});
   Future<List<RecipeSummary>> recipes({String? query, String? mealType});
@@ -172,6 +175,10 @@ class HttpMealLensApi implements MealLensApi {
             ? null
             : '${expiresAt.year.toString().padLeft(4, '0')}-${expiresAt.month.toString().padLeft(2, '0')}-${expiresAt.day.toString().padLeft(2, '0')}',
       });
+
+  @override
+  Future<void> setAmount(String itemId, double? quantity, String? unit) =>
+      _json('PATCH', '/inventory/$itemId', {'quantity': quantity, 'unit': quantity == null ? null : unit});
 
   @override
   Future<void> removeItem(String itemId) async {

@@ -31,6 +31,12 @@ soft rounded shapes and calm, reduced-motion-aware animation.
   ingredient (added, added under another name, not added). A scan that was never checked can be
   finished from there, through the usual review screen. Recipes has a fourth tab, **Cooked**:
   everything marked "I cooked this", newest first, with the day and rating.
+- **Step 6:** amounts. Tap a fridge item (or **Change amount or date** in its menu) to set how
+  much there is: type it (2, 1.5, 1/2 and ½ all work) or use − and +, which step by a sensible
+  amount for the unit (50 g, half a litre, a quarter cup, one piece). Units are the backend's:
+  pieces, g, kg, ml, L, cups, tbsp, tsp, cloves, slices and pinches; a new amount starts on the
+  ingredient's usual unit. Leave the field empty to stop tracking the amount. The best-before
+  date is in the same sheet, and only what changed is sent.
 
 ## Run it
 
@@ -115,13 +121,17 @@ The widget tests use a fake backend and camera. They cover:
   ingredient, finishing an unchecked scan from the history, a failed scan, a photo that won't
   load, a failed load with retry; the Cooked tab empty, listed with day and rating, and updated
   straight after "I cooked this".
+- **Step 6:** reading typed amounts, saving only the changed fields, the ingredient's usual
+  unit for a new amount, steps per unit, clearing an amount, amounts the server would refuse,
+  the best-before date on its own, and a failed save.
 
 They also check light and dark mode and large text on a small phone.
 
 ### Contract test
 
 `test/contract/` runs the app's real HTTP client against a running backend: search, upload a
-photo, confirm, the 409 on a second confirm, add, set and clear a best-before date, remove,
+photo, confirm, the 409 on a second confirm, add, set and clear a best-before date, set,
+change and clear an amount (and the 422 for 0), remove,
 the scan history (the confirmed scan listed first, each detection's answer remembered),
 recommendations, browsing, recipe detail, save and unsave, "I cooked this" and the cooking
 history, food preferences

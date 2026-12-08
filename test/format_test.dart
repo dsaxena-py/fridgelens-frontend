@@ -13,6 +13,8 @@ void main() {
     expect(formatAmount(0.33, 'piece'), '⅓ piece');
     expect(formatAmount(1.2, 'ml'), '1.2 ml');
     expect(formatAmount(6, null), '6');
+    expect(formatAmount(1.5, 'l'), '1½ L');
+    expect(formatAmount(0.15, 'kg'), '0.15 kg');
   });
 
   test('dates read as days people recognise', () {

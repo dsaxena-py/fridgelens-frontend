@@ -81,13 +81,17 @@ void main() {
       final api = FakeApi()
         ..stock('leafy_greens', daysLeft: 1)
         ..stock('milk', daysLeft: -1)
-        ..stock('egg', daysLeft: 30)
-        ..stock('tomato', daysLeft: 6)
+        ..stock('egg', daysLeft: 30, quantity: 6, unit: 'piece')
+        ..stock('tomato', daysLeft: 6, quantity: 500, unit: 'g')
         ..stock('bell_pepper');
       await pumpApp(tester, brightness: b, prefs: {'onboarding_seen': true}, auth: auth, api: api, overrides: [
         camerasProvider.overrideWith((ref) async => []),
       ]);
       await _shot(tester, '11_fridge_$mode');
+      await tester.tap(find.text('Tomato'));
+      await _shot(tester, '11b_edit_amount_$mode');
+      await tester.tapAt(const Offset(20, 20)); // close the sheet
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Scan ingredients'));
       await _shot(tester, '12_camera_no_camera_$mode');
       await tester.tap(find.byTooltip('Close'));

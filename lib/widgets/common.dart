@@ -164,7 +164,7 @@ String formatAmount(double quantity, String? unit) {
   if (unit == null || unit.isEmpty) return q;
   const plurals = {'piece': 'pieces', 'clove': 'cloves', 'slice': 'slices', 'cup': 'cups', 'pinch': 'pinches'};
   final plural = quantity > 1 ? plurals[unit] : null;
-  return '$q ${plural ?? unit}';
+  return '$q ${plural ?? (unit == 'l' ? 'L' : unit)}'; // a lone "l" reads as 1
 }
 
 String _quantity(double q) {
@@ -173,7 +173,7 @@ String _quantity(double q) {
   final whole = q.floor();
   final frac = fractions[(q - whole).toStringAsFixed(2)];
   if (frac != null) return whole == 0 ? frac : '$whole$frac';
-  return q.toStringAsFixed(1);
+  return q.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), ''); // the server keeps 2 decimals
 }
 
 /// "Today", "Yesterday", "Mon 30 Nov" this year, "30 Nov 2025" before.

@@ -104,6 +104,17 @@ class InventoryNotifier extends AsyncNotifier<List<InventoryItem>> {
     state = AsyncData(await _api.inventory());
   }
 
+  /// Saves a new amount and best-before date, sending only what changed.
+  Future<void> edit(InventoryItem item, {required double? quantity, required String? unit, required DateTime? expiresAt}) async {
+    final sameDay = expiresAt == null ? item.expiresAt == null : (item.expiresAt != null && DateUtils.isSameDay(expiresAt, item.expiresAt));
+    try {
+      if (quantity != item.quantity || (quantity != null && unit != item.unit)) await _api.setAmount(item.id, quantity, unit);
+      if (!sameDay) await _api.setExpiry(item.id, expiresAt);
+    } finally {
+      state = AsyncData(await _api.inventory()); // also right after a half-finished save
+    }
+  }
+
   /// Removes at once on screen; puts the item back if the server refuses.
   Future<void> remove(InventoryItem item) async {
     final before = state.value ?? const <InventoryItem>[];

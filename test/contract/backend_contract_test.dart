@@ -74,6 +74,19 @@ void main() {
     items = await api.inventory();
     expect(items.firstWhere((i) => i.id == breadItem.id).expiresAt, isNull);
 
+    // Amount and unit: set, change the unit alone, clear. The date is left as it is.
+    await api.setExpiry(breadItem.id, DateTime(2026, 12, 24));
+    await api.setAmount(breadItem.id, 1.5, 'slice');
+    var bread2 = (await api.inventory()).firstWhere((i) => i.id == breadItem.id);
+    expect((bread2.quantity, bread2.unit, bread2.expiresAt), (1.5, 'slice', DateTime(2026, 12, 24)));
+    await api.setAmount(breadItem.id, 500, 'g');
+    bread2 = (await api.inventory()).firstWhere((i) => i.id == breadItem.id);
+    expect((bread2.quantity, bread2.unit), (500.0, 'g'));
+    await api.setAmount(breadItem.id, null, null);
+    bread2 = (await api.inventory()).firstWhere((i) => i.id == breadItem.id);
+    expect((bread2.quantity, bread2.unit, bread2.expiresAt), (null, null, DateTime(2026, 12, 24)));
+    await expectLater(api.setAmount(breadItem.id, 0, 'g'), throwsA(isA<ApiException>()), reason: 'the server wants more than 0');
+
     await api.removeItem(breadItem.id);
     expect((await api.inventory()).any((i) => i.id == breadItem.id), isFalse);
 
