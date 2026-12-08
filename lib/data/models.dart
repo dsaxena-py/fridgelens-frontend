@@ -345,3 +345,87 @@ class DetectionDecision {
         if (ingredientId != null) 'ingredient_id': ingredientId,
       };
 }
+
+/// What shapes the recipes matched to the fridge (`/v1/me/preferences`). The server only shows
+/// recipes carrying every [dietaryTags] entry and hides recipes with any [excludedAllergens].
+/// The other fields are kept as the server sent them, so saving never changes them.
+class FoodPreferences {
+  const FoodPreferences({
+    this.dietaryTags = const {},
+    this.excludedAllergens = const {},
+    this.nutritionGoal = 'none',
+    this.dailyKcalTarget,
+    this.assumeStaples = true,
+  });
+
+  factory FoodPreferences.fromJson(Map<String, dynamic> j) => FoodPreferences(
+        dietaryTags: _strings(j['dietary_tags']).toSet(),
+        excludedAllergens: _strings(j['excluded_allergens']).toSet(),
+        nutritionGoal: j['nutrition_goal'] as String? ?? 'none',
+        dailyKcalTarget: j['daily_kcal_target'] as int?,
+        assumeStaples: j['assume_staples'] as bool? ?? true,
+      );
+
+  final Set<String> dietaryTags;
+  final Set<String> excludedAllergens;
+  final String nutritionGoal;
+  final int? dailyKcalTarget;
+  final bool assumeStaples;
+
+  bool get filtersRecipes => dietaryTags.isNotEmpty || excludedAllergens.isNotEmpty;
+
+  FoodPreferences copyWith({Set<String>? dietaryTags, Set<String>? excludedAllergens}) => FoodPreferences(
+        dietaryTags: dietaryTags ?? this.dietaryTags,
+        excludedAllergens: excludedAllergens ?? this.excludedAllergens,
+        nutritionGoal: nutritionGoal,
+        dailyKcalTarget: dailyKcalTarget,
+        assumeStaples: assumeStaples,
+      );
+
+  /// Sorted in the order the options are shown, so the request is stable.
+  Map<String, dynamic> toJson() => {
+        'dietary_tags': [for (final t in dietLabels.keys) if (dietaryTags.contains(t)) t],
+        'excluded_allergens': [for (final a in allergenLabels.keys) if (excludedAllergens.contains(a)) a],
+        'nutrition_goal': nutritionGoal,
+        'daily_kcal_target': dailyKcalTarget,
+        'assume_staples': assumeStaples,
+      };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FoodPreferences &&
+      other.dietaryTags.length == dietaryTags.length &&
+      other.dietaryTags.containsAll(dietaryTags) &&
+      other.excludedAllergens.length == excludedAllergens.length &&
+      other.excludedAllergens.containsAll(excludedAllergens) &&
+      other.nutritionGoal == nutritionGoal &&
+      other.dailyKcalTarget == dailyKcalTarget &&
+      other.assumeStaples == assumeStaples;
+
+  @override
+  int get hashCode => Object.hash(Object.hashAllUnordered(dietaryTags), Object.hashAllUnordered(excludedAllergens),
+      nutritionGoal, dailyKcalTarget, assumeStaples);
+}
+
+/// The server's `dietary_tag` values, in display order.
+const dietLabels = {
+  'vegetarian': 'Vegetarian',
+  'vegan': 'Vegan',
+  'gluten_free': 'Gluten-free',
+  'dairy_free': 'Dairy-free',
+  'high_protein': 'High protein',
+  'low_carb': 'Low carb',
+};
+
+/// The server's `allergen` values, in display order, as people say them.
+const allergenLabels = {
+  'milk': 'Milk',
+  'egg': 'Eggs',
+  'gluten': 'Gluten',
+  'soy': 'Soy',
+  'peanut': 'Peanuts',
+  'tree_nut': 'Tree nuts',
+  'fish': 'Fish',
+  'shellfish': 'Shellfish',
+  'sesame': 'Sesame',
+};

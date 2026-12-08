@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
 import '../../widgets/recipe_card.dart';
+import '../settings/preferences_screen.dart';
 
 /// Recipes: matches for the fridge first, then browsing and saved recipes.
 class RecipesScreen extends StatelessWidget {
@@ -44,7 +45,11 @@ class _ForYourFridge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    // Shown only once known; matches never wait on it.
+    final filters = switch (ref.watch(preferencesProvider)) {
+      AsyncData(:final value) => preferencesSummary(value),
+      _ => null,
+    };
     return switch (ref.watch(recommendationsProvider)) {
       AsyncData(:final value) when value.inventoryCount == 0 => EmptyState(
           icon: Icons.kitchen_outlined,
@@ -54,6 +59,15 @@ class _ForYourFridge extends ConsumerWidget {
             onPressed: () => context.push('/scan'),
             icon: const Icon(Icons.center_focus_weak_rounded),
             label: const Text('Scan ingredients'),
+          ),
+        ),
+      AsyncData(:final value) when value.items.isEmpty && filters != null => EmptyState(
+          icon: Icons.search_rounded,
+          title: 'No matches with your preferences',
+          message: 'Showing only: ${filters[0].toLowerCase()}${filters.substring(1)}. Add another ingredient, or loosen your food preferences.',
+          action: OutlinedButton(
+            onPressed: () => context.push('/settings/preferences'),
+            child: const Text('Change food preferences'),
           ),
         ),
       AsyncData(:final value) when value.items.isEmpty => EmptyState(
@@ -69,10 +83,7 @@ class _ForYourFridge extends ConsumerWidget {
             itemCount: value.items.length + 1,
             separatorBuilder: (_, _) => const SizedBox(height: Space.md),
             itemBuilder: (context, i) => i == 0
-                ? Text(
-                    'Sorted by how many of their ingredients you already have.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  )
+                ? _MatchesHeader(filters: filters)
                 : RecipeCard(
                     recipe: value.items[i - 1].recipe,
                     match: value.items[i - 1],
@@ -83,6 +94,31 @@ class _ForYourFridge extends ConsumerWidget {
       AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(recommendationsProvider)),
       _ => const Center(child: CircularProgressIndicator()),
     };
+  }
+}
+
+/// How matches are sorted, plus the food preferences filtering them, with a way to change them.
+class _MatchesHeader extends StatelessWidget {
+  const _MatchesHeader({required this.filters});
+
+  final String? filters;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    const sorted = 'Sorted by how many of their ingredients you already have.';
+    if (filters == null) return Text(sorted, style: muted);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(sorted, style: muted),
+      const SizedBox(height: Space.xs),
+      Row(children: [
+        Icon(Icons.filter_list_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: Space.sm),
+        Expanded(child: Text('Only: ${filters![0].toLowerCase()}${filters!.substring(1)}', style: muted)),
+        TextButton(onPressed: () => context.push('/settings/preferences'), child: const Text('Change')),
+      ]),
+    ]);
   }
 }
 

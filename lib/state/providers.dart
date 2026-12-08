@@ -147,3 +147,18 @@ final savedRecipesProvider = FutureProvider<List<RecipeSummary>>((ref) => ref.wa
 /// what is in the fridge now.
 final recipeDetailProvider =
     FutureProvider.autoDispose.family<RecipeDetail, int>((ref, id) => ref.watch(apiProvider).recipe(id));
+
+// ---------- Food preferences ----------
+
+class PreferencesNotifier extends AsyncNotifier<FoodPreferences> {
+  @override
+  Future<FoodPreferences> build() => ref.watch(apiProvider).preferences();
+
+  /// Saves and shows what the server stored. Recipe matches follow the new filters.
+  Future<void> save(FoodPreferences preferences) async {
+    state = AsyncData(await ref.read(apiProvider).setPreferences(preferences));
+    ref.invalidate(recommendationsProvider);
+  }
+}
+
+final preferencesProvider = AsyncNotifierProvider<PreferencesNotifier, FoodPreferences>(PreferencesNotifier.new);

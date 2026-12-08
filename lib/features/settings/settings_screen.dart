@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/api.dart';
 import '../../state/providers.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/common.dart';
+import 'preferences_screen.dart';
 
-/// Server address (the laptop's changes with the network), appearance and account.
+/// Server address (the laptop's changes with the network), food preferences, appearance and account.
 /// Checks a server address; tests override it.
 final serverCheckProvider = Provider<Future<String> Function(String baseUrl)>((ref) => checkServer);
 
@@ -89,6 +91,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _ResultBanner(ok: _result!.ok, text: _result!.text),
               ],
             ]),
+          ),
+          const SectionHeader('Recipes'),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.screen),
+            leading: const Icon(Icons.restaurant_menu_rounded),
+            title: const Text('Food preferences'),
+            subtitle: Text(switch (ref.watch(preferencesProvider)) {
+              AsyncData(:final value) => preferencesSummary(value) ?? 'No diet or allergy filters',
+              AsyncError() => 'Diet and allergies',
+              _ => 'Loading…',
+            }),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push('/settings/preferences'),
           ),
           const SectionHeader('Appearance'),
           Padding(

@@ -87,6 +87,20 @@ void main() {
     final cooked = await api.cooked(top.recipe.id, rating: 5, removeUsed: true);
     expect((await api.inventory()).length, before - cooked.removed.length);
 
+    // Food preferences: a vegan filter only leaves vegan matches; the fields the app does not
+    // show come back unchanged; then the original preferences are restored.
+    final original = await api.preferences();
+    final vegan = await api.setPreferences(original.copyWith(dietaryTags: {'vegan'}, excludedAllergens: {'peanut'}));
+    expect(vegan.dietaryTags, {'vegan'});
+    expect(vegan.excludedAllergens, {'peanut'});
+    expect(vegan.nutritionGoal, original.nutritionGoal);
+    expect(vegan.dailyKcalTarget, original.dailyKcalTarget);
+    expect(vegan.assumeStaples, original.assumeStaples);
+    for (final r in (await api.recommendations()).items) {
+      expect(r.recipe.dietaryTags, contains('vegan'), reason: r.recipe.title);
+    }
+    expect(await api.setPreferences(original), original);
+
     final noAuth = HttpMealLensApi(baseUrl: url, token: () async => 'not-a-token');
     await expectLater(noAuth.inventory(), throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Please sign in again.')));
   }, skip: skip);

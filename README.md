@@ -19,6 +19,12 @@ soft rounded shapes and calm, reduced-motion-aware animation.
   indicator, ingredients marked in-fridge / missing / pantry staple, estimated nutrition per
   serving and steps, with save and **I cooked this** (optional rating, optionally taking the
   main ingredients out of the fridge). A confirmed scan offers a "See recipes" link.
+- **Step 4:** food preferences (Settings → Food preferences): diet filters (vegetarian, vegan,
+  gluten-free, dairy-free, high protein, low carb; a recipe must carry every one chosen) and
+  allergies to hide (milk, eggs, gluten, soy, peanuts, tree nuts, fish, shellfish, sesame).
+  They filter **For your fridge**, which then says what it is filtered by and links back to
+  them; Browse and Saved are not filtered. The backend's other preference fields (nutrition goal,
+  daily calories, assume pantry staples) are not shown and are sent back unchanged.
 
 ## Run it
 
@@ -95,6 +101,10 @@ The widget tests use a fake backend and camera. They cover:
 - **Step 3:** empty and no-match states, ranking and match wording, the recipe detail (match
   summary, ingredients, nutrition, steps), save and unsave, cooking with and without taking
   ingredients out, browse filters and search, and matches updating when the fridge changes.
+- **Step 4:** saving exactly the chosen diet and allergy filters while keeping the hidden
+  fields, opening with the stored choices, matches filtered and labelled after saving, the
+  no-match state when filters hide everything, the discard prompt for unsaved changes, and a
+  failed save.
 
 They also check light and dark mode and large text on a small phone.
 
@@ -102,7 +112,8 @@ They also check light and dark mode and large text on a small phone.
 
 `test/contract/` runs the app's real HTTP client against a running backend: search, upload a
 photo, confirm, the 409 on a second confirm, add, set and clear a best-before date, remove,
-recommendations, browsing, recipe detail, save and unsave, "I cooked this", and an invalid token.
+recommendations, browsing, recipe detail, save and unsave, "I cooked this", food preferences
+(a vegan filter leaves only vegan matches; the original preferences are restored), and an invalid token.
 It also checks that the app's "you have X of Y" count agrees with the server's match score. It is skipped unless these are set:
 
 ```bash

@@ -10,6 +10,7 @@ import 'features/recipes/recipes_screen.dart';
 import 'features/scan/camera_screen.dart';
 import 'features/scan/review_screen.dart';
 import 'features/scan/scan_providers.dart';
+import 'features/settings/preferences_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'state/providers.dart';
 
@@ -51,6 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/scan', builder: (context, state) => const CameraScreen()),
       GoRoute(path: '/scan/review', builder: (context, state) => ReviewScreen(args: state.extra! as ScanReviewArgs)),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/settings/preferences', builder: (context, state) => const PreferencesScreen()),
     ],
   );
   ref.onDispose(router.dispose);

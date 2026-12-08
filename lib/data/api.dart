@@ -33,6 +33,8 @@ abstract interface class MealLensApi {
   Future<RecipeDetail> recipe(int id);
   Future<void> setSaved(int recipeId, bool saved);
   Future<CookedResult> cooked(int recipeId, {int? rating, bool removeUsed = false});
+  Future<FoodPreferences> preferences();
+  Future<FoodPreferences> setPreferences(FoodPreferences preferences);
 }
 
 /// Checks a server address without signing in; returns the detector the server runs.
@@ -201,4 +203,12 @@ class HttpMealLensApi implements MealLensApi {
     final removed = (body as Map<String, dynamic>)['removed_from_fridge'] as List;
     return CookedResult([for (final i in removed) IngredientRef.fromJson(i as Map<String, dynamic>)]);
   }
+
+  @override
+  Future<FoodPreferences> preferences() async =>
+      FoodPreferences.fromJson(await _get('/me/preferences') as Map<String, dynamic>);
+
+  @override
+  Future<FoodPreferences> setPreferences(FoodPreferences preferences) async =>
+      FoodPreferences.fromJson(await _json('PUT', '/me/preferences', preferences.toJson()) as Map<String, dynamic>);
 }

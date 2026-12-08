@@ -165,5 +165,29 @@ void main() {
       await tester.tap(find.text('Saved'));
       await _shot(tester, '25_saved_empty_$mode');
     });
+
+    testWidgets('food preferences $mode', (tester) async {
+      final auth = FakeAuth();
+      await auth.signIn('cook@example.com', 'correct-horse');
+      final api = FakeApi()
+        ..stock('tomato')
+        ..stock('bell_pepper');
+      await pumpApp(tester, brightness: b, prefs: {'onboarding_seen': true}, auth: auth, api: api);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Food preferences'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Vegetarian'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Peanuts'));
+      await _shot(tester, '16_food_preferences_$mode');
+      await tester.tap(find.text('Save preferences'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '17_settings_with_preferences_$mode');
+      await tester.pump(const Duration(seconds: 6)); // let the "saved" message go
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recipes'));
+      await _shot(tester, '26_recipes_filtered_$mode');
+    });
   }
 }

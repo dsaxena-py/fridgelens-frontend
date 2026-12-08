@@ -105,10 +105,28 @@ class FakeApi implements MealLensApi {
 
   bool _has(String slug) => fridge.any((f) => f.ingredient.slug == slug);
 
+  // ---------- Food preferences ----------
+
+  FoodPreferences preferencesStored = const FoodPreferences(nutritionGoal: 'high_protein', dailyKcalTarget: 2200);
+  final preferencesSent = <FoodPreferences>[];
+  Object? preferencesError;
+
+  @override
+  Future<FoodPreferences> preferences() async => preferencesStored;
+
+  @override
+  Future<FoodPreferences> setPreferences(FoodPreferences preferences) async {
+    if (preferencesError != null) throw preferencesError!;
+    preferencesSent.add(preferences);
+    return preferencesStored = preferences;
+  }
+
   @override
   Future<Recommendations> recommendations({int limit = 30}) async {
     final ranked = <Recommendation>[];
     for (final r in recipeBook) {
+      // Like the server: a recipe must carry every chosen diet tag.
+      if (!r.summary.dietaryTags.toSet().containsAll(preferencesStored.dietaryTags)) continue;
       final counted = [for (final i in r.ingredients) if (!i.isPantryStaple) i];
       final have = counted.where((i) => _has(i.ingredient.slug)).length;
       if (have == 0) continue;
@@ -179,7 +197,9 @@ RecipeIngredient _ri(String slug, double qty, String unit, {String role = 'core'
       quantity: qty, unit: unit, role: role, note: note, isPantryStaple: staple, inFridge: false);
 }
 
-RecipeSummary _summary(int id, String title, String meal, double kcal, double protein) => RecipeSummary(
+RecipeSummary _summary(int id, String title, String meal, double kcal, double protein,
+        {List<String> tags = const ['vegetarian']}) =>
+    RecipeSummary(
       id: id,
       title: title,
       description: 'A test recipe.',
@@ -189,13 +209,13 @@ RecipeSummary _summary(int id, String title, String meal, double kcal, double pr
       prepMinutes: 5,
       cookMinutes: 10,
       difficulty: 'easy',
-      dietaryTags: const ['vegetarian'],
+      dietaryTags: tags,
       nutrition: Nutrition(kcal: kcal, proteinG: protein, carbsG: 12, fatG: 9.5, fiberG: 2.25),
     );
 
 final recipeBook = [
   (
-    summary: _summary(1, 'Tomato Omelette', 'breakfast', 249.6, 14.4),
+    summary: _summary(1, 'Tomato Omelette', 'breakfast', 249.6, 14.4, tags: ['vegetarian', 'gluten_free']),
     ingredients: [
       _ri('egg', 2, 'piece'),
       _ri('tomato', 1, 'piece', note: 'diced'),
@@ -215,7 +235,7 @@ final recipeBook = [
     steps: ['Chop everything.', 'Dress and serve.'],
   ),
   (
-    summary: _summary(3, 'Pasta Primavera', 'dinner', 540, 18),
+    summary: _summary(3, 'Pasta Primavera', 'dinner', 540, 18, tags: ['vegetarian', 'vegan', 'dairy_free']),
     ingredients: [_ri('pasta', 350, 'g'), _ri('bell_pepper', 1, 'piece')],
     steps: ['Cook the pasta.', 'Toss with vegetables.'],
   ),
